@@ -1,0 +1,22 @@
+name: sync-index
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/sync-index.yml
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download index.html
+        run: curl -fsSL --http1.1 --retry 3 --retry-delay 2 "https://filebin.net/bcpage-1798256018/index.html" -o index.html
+      - name: Commit and push
+        run: |
+          git config user.name "Baldi-chens"
+          git config user.email "actions@users.noreply.github.com"
+          git add index.html
+          git commit -m "公告弹窗改为当天只弹一次，并加“查看公告”入口" || exit 0
+          git push
