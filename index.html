@@ -315,6 +315,8 @@
   .notice-btn.ghost:hover { background: rgba(47, 125, 77, .1); border-color: var(--green); }
   .notice-btn.copied { background: var(--yellow); border-color: var(--yellow); color: #3a2f10; }
   body.notice-lock { overflow: hidden; }
+  footer p a { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
+  footer p a:hover { color: var(--yellow); }
   @media (min-width: 600px) {
     .notice-body { grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 22px; }
     .notice-figure { margin: 0; flex: none; }
@@ -355,7 +357,7 @@
   </main>
   <footer>
     <p class="chalk">Thanks for visiting!</p>
-    <p>© Baldi-chens 官网 · 欢迎再来玩</p>
+    <p>© Baldi-chens 官网 · 欢迎再来玩 · <a href="#notice" data-notice-open>查看公告</a></p>
   </footer>
   <!-- ===== 公告弹窗（模拟窗口） ===== -->
   <div class="notice-overlay" id="noticeOverlay" role="dialog" aria-modal="true" aria-labelledby="noticeTitle">
@@ -390,8 +392,22 @@
     var root = document.body;
     var copyBtn = overlay.querySelector('[data-notice-copy]');
     var GROUP_NO = '1041301894';
+    var SEEN_KEY = 'bcpage_notice_seen';
+
+    // 当天只弹一次：存下"看到公告的日期"，次日自然再弹
+    function todayKey() {
+      var d = new Date();
+      return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+    }
+    function seenToday() {
+      try { return localStorage.getItem(SEEN_KEY) === todayKey(); } catch (e) { return false; }
+    }
+    function markSeen() {
+      try { localStorage.setItem(SEEN_KEY, todayKey()); } catch (e) {}
+    }
 
     function openNotice() {
+      markSeen();
       overlay.classList.add('is-open');
       root.classList.add('notice-lock');
       var btn = overlay.querySelector('.notice-x');
@@ -410,6 +426,12 @@
     });
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape' && overlay.classList.contains('is-open')) closeNotice();
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-notice-open]'), function (a) {
+      a.addEventListener('click', function (e) {
+        e.preventDefault();
+        openNotice();
+      });
     });
 
     if (copyBtn) {
@@ -443,8 +465,11 @@
       });
     }
 
-    // 打开网页即自动弹出公告
-    function boot() { setTimeout(openNotice, 280); }
+    // 打开网页即自动弹出公告，当天已看过就不再打扰
+    function boot() {
+      if (seenToday()) return;
+      setTimeout(openNotice, 280);
+    }
     if (document.readyState === 'loading') {
       document.addEventListener('DOMContentLoaded', boot);
     } else {
